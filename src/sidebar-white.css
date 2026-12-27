@@ -1,0 +1,7 @@
+html:not([data-theme="dark"]) .workspaceSidebar{background:#fff!important;color:#172045!important;border-right:1px solid #e6e8f2!important}
+html:not([data-theme="dark"]) .workspaceSidebar .brand strong,html:not([data-theme="dark"]) .workspaceSidebar nav a,html:not([data-theme="dark"]) .workspaceSidebar .history a{color:#172045!important}
+html:not([data-theme="dark"]) .workspaceSidebar nav a.active{background:#e9e4ff!important;color:#4930d0!important}
+html:not([data-theme="dark"]) .workspaceSidebar .history,html:not([data-theme="dark"]) .workspaceSidebar .sideBottom{border-color:#e6e8f2!important}
+html:not([data-theme="dark"]) .workspaceSidebar:after{display:none}
+.workspaceSidebar .newChat{display:none!important}
+@media(min-width:701px){.workspaceSidebar .sideBottom{position:fixed;top:14px;left:calc(18.4% + 18px);z-index:30;display:flex;flex-direction:row;align-items:center;gap:4px;border:0!important;padding:0;background:transparent}.workspaceSidebar .sideBottom:before,.workspaceSidebar .sideBottom .user{display:none}.workspaceSidebar .sideBottom .quiet{padding:8px 11px;border:1px solid #e3e5ef;border-radius:9px;background:#fff;color:#273052!important;font-size:12px}.workspaceSidebar .sideBottom .quiet:hover{background:#f0edff;color:#4930d0!important}}

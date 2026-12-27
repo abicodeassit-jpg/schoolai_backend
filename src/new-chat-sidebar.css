@@ -1,0 +1,2 @@
+.workspaceSidebar .newChat{display:block!important;margin:0 8px 15px!important;width:calc(100% - 16px)!important;height:50px!important;background:linear-gradient(135deg,#6334f0,#4b27d3)!important;color:#fff!important;border:0!important;border-radius:14px!important;font-size:14px!important;font-weight:700!important}
+@media(max-width:700px){.workspaceSidebar .newChat{display:block!important;width:44px!important;height:44px!important;margin:18px auto!important;font-size:0!important;padding:0!important}.workspaceSidebar .newChat:first-letter{font-size:20px}}
