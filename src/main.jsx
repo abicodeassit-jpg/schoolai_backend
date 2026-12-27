@@ -1,73 +1,28 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "./style.css";
-import "./chatbot.css";
-import "./upload.css";
-import "./sidebar-genai.css";
+import "./style.css"; import "./chatbot.css"; import "./upload.css"; import "./sidebar-genai.css"; import "./workspace.css"; import "./reference-redesign.css";
 
-const N8N_WEBHOOK_URL = "http://localhost:5678/webhook/school-chat";
+const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const key = "school-ai-workspace";
+const readChats = () => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+const saveChats = (items) => localStorage.setItem(key, JSON.stringify(items));
 
-function ChatbotPage({ onBack }) {
-  const [input, setInput] = useState("");
-  const [file, setFile] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState([
-    { role: "ai", text: "Hello! Ask about students, attendance, marks, fees or tasks." },
-  ]);
+function AuthDialog({ onSave }) { const [token, setToken] = useState(""); const [error, setError] = useState(""); async function submit(e) { e.preventDefault(); if (!token.trim()) return setError("Enter an access token."); try { const r = await fetch(`${API}/health`); if (!r.ok) throw new Error(); sessionStorage.setItem("school-ai-demo-token", token.trim()); onSave(token.trim()); } catch { setError("Could not connect to the backend."); } } return <div className="dialogBackdrop"><form className="dialog" onSubmit={submit}><div className="brandIcon">✦</div><h2>Sign in to School AI</h2><p className="muted">Demo access is protected by the FastAPI backend.</p><input autoFocus type="password" value={token} onChange={e => setToken(e.target.value)} placeholder="Access token" aria-label="Access token"/><button className="primary" type="submit">Continue</button>{error && <p className="errorText">{error}</p>}</form></div>; }
 
-  async function sendMessage(event) {
-    event.preventDefault();
-    const message = input.trim();
-    if (!message || loading) return;
+function Sources({ sources }) { if (!sources?.length) return null; return <div className="sources"><b>Sources</b>{sources.map((s, i) => <details key={i}><summary>[{i + 1}] {s.document_filename || s.filename || `Chunk ${s.chunk_no || s.chunkNo || i + 1}`}</summary><p>{s.quote || s.text || "Source text was not provided."}</p></details>)}</div>; }
 
-    setMessages((old) => [...old, { role: "user", text: message }]);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const response = await fetch(N8N_WEBHOOK_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, userId: "admin" }),
-      });
-
-      if (!response.ok) throw new Error(`Webhook error: ${response.status}`);
-      const data = await response.json();
-      setMessages((old) => [
-        ...old,
-        { role: "ai", text: data.reply || "No response received." },
-      ]);
-    } catch (error) {
-      setMessages((old) => [
-        ...old,
-        { role: "ai", text: "Unable to connect to the n8n webhook. Check that the workflow is Active." },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function uploadDocument(event) {
-    const selected = event.target.files[0];
-    if (!selected) return;
-    setFile(selected);
-    const formData = new FormData();
-    formData.append("file", selected);
-    try {
-      const response = await fetch("http://127.0.0.1:8000/api/resources/upload", { method: "POST", body: formData });
-      const data = await response.json();
-      setMessages((old) => [...old, { role: "ai", text: data.success ? `${selected.name} uploaded successfully.` : "File upload failed." }]);
-    } catch {
-      setMessages((old) => [...old, { role: "ai", text: "Unable to upload file to backend." }]);
-    }
-  }
-
-  return <div className="layout"><aside><div className="brand"><span className="brandIcon">✦</span><div><strong>AI Connector</strong><small>Data Integration</small></div></div><nav><a onClick={onBack}>▣ <span>Data Sources</span></a><a className="active">▤ <span>AI Chatbot</span></a></nav><div className="sideBottom"><div className="user"><div className="avatar">A</div><div><b>Admin User</b><small>Administrator</small></div></div></div></aside><main><header><div><p className="eyebrow">GEN AI</p><h1>AI Chatbot</h1><p className="muted">Upload a document and ask questions from it.</p></div><span className="secure">● n8n connected</span></header><section className="chatPanel"><div className="chatMessages">{messages.map((item, index) => <div key={index} className={item.role === "ai" ? "bubble aiBubble" : "bubble userBubble"}>{item.text}</div>)}{loading && <div className="bubble aiBubble">Thinking...</div>}</div><div className="uploadBar"><label className="uploadButton">＋ Upload document<input type="file" accept=".pdf,.csv,.xlsx,.xls,.json,.txt,.doc,.docx" onChange={uploadDocument}/></label>{file && <span>{file.name}</span>}</div><form className="chatInput" onSubmit={sendMessage}><input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask about the uploaded document..."/><button className="primary" type="submit" disabled={loading}>Send</button></form></section></main></div>;
+function Chat({ token, selectedDoc, setSelectedDoc, chats, setChats, activeId, setActiveId, onUpload }) {
+  const active = chats.find(c => c.id === activeId); const [input, setInput] = useState(""); const [loading, setLoading] = useState(false); const [error, setError] = useState("");
+  useEffect(() => { if (!activeId) { const c = { id: crypto.randomUUID(), title: "New conversation", documentId: selectedDoc, messages: [] }; setChats([c, ...chats]); setActiveId(c.id); } }, []);
+  async function send(e) { e.preventDefault(); const message = input.trim(); if (!message || loading) return; if (!selectedDoc) return setError("Upload a PDF and select it before chatting."); const updated = chats.map(c => c.id === activeId ? { ...c, title: c.messages.length ? c.title : message.slice(0, 42), documentId: selectedDoc, messages: [...c.messages, { role: "user", text: message, at: Date.now() }] } : c); setChats(updated); setInput(""); setLoading(true); setError(""); const controller = new AbortController(); try { if (!API) throw new Error("VITE_API_BASE_URL is not configured."); const r = await fetch(`${API}/api/ai/chat`, { method: "POST", signal: controller.signal, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ document_id: selectedDoc, message, includeAnswers: true }) }); const data = await r.json(); if (!r.ok) throw new Error(data.detail || `Request failed (${r.status})`); setChats(current => current.map(c => c.id === activeId ? { ...c, messages: [...c.messages, { role: "ai", text: data.answer, sources: data.sources, at: Date.now() }] } : c)); } catch (err) { if (err.name !== "AbortError") setError(err.message); } finally { setLoading(false); } }
+  const messages = active?.messages || []; return <div className="workspace"><div className="workspaceHeader"><div><p className="eyebrow">AI WORKSPACE</p><h1>{active?.title || "New conversation"}</h1><p className="muted">Document-grounded answers only</p></div><button className="quiet" onClick={() => { const c = { id: crypto.randomUUID(), title: "New conversation", documentId: selectedDoc, messages: [] }; setChats([c, ...chats]); setActiveId(c.id); }}>＋ New chat</button></div><div className="chatPanel enterpriseChat"><div className="chatMessages">{!messages.length && <div className="welcome"><h2>How can I help with your documents?</h2><p>Ask for MCQs, a question paper, a summary, or an explanation from the selected PDF.</p><div className="suggestions">{["Generate 10 MCQs", "Prepare a 50-mark question paper", "Explain chapter 2 in Tamil", "Summarize this document"].map(x => <button key={x} onClick={() => setInput(x)}>{x}</button>)}</div></div>}{messages.map((m, i) => <div key={i} className={`message ${m.role}`}><div className="messageRole">{m.role === "ai" ? "School AI" : "You"}</div><div className="messageText">{m.text}</div>{m.sources && <Sources sources={m.sources}/>}</div>)}{loading && <div className="message ai"><div className="messageRole">School AI</div><div className="processing">Thinking from the selected document…</div></div>}</div><div className="composer"><div className="composerTools"><label className="uploadButton">＋ Upload PDF<input type="file" accept="application/pdf,.pdf" onChange={onUpload}/></label><span className="docChip">{selectedDoc ? `Document: ${selectedDoc}` : "No document selected"}</span></div><form onSubmit={send}><textarea value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(e); } }} placeholder="Message School AI…" rows="1" aria-label="Message School AI"/><button className="primary sendButton" disabled={loading || !input.trim()}>↑</button></form>{error && <div className="errorText">{error}</div>}<small className="localNote">Conversations are saved in this browser until server-side history is available.</small></div></div></div>;
 }
 
-function App() {
-  const [page, setPage] = useState("chatbot");
-  return page === "chatbot" ? <ChatbotPage onBack={() => setPage("sources")} /> : <div className="layout"><aside><div className="brand"><span className="brandIcon">✦</span><div><strong>AI Connector</strong><small>Data Integration</small></div></div><nav><a className="active" onClick={() => setPage("sources")}>▣ <span>Data Sources</span></a><a onClick={() => setPage("chatbot")}>▤ <span>AI Chatbot</span></a></nav></aside><main><h1>Data Sources</h1><p className="muted">Open AI Chatbot from the sidebar to test the active n8n workflow.</p><button className="primary" onClick={() => setPage("chatbot")}>Open AI Chatbot</button></main></div>;
-}
+function Documents({ selectedDoc, setSelectedDoc, onUpload }) { return <div className="workspace"><div className="workspaceHeader"><div><p className="eyebrow">KNOWLEDGE BASE</p><h1>Documents</h1><p className="muted">PDF files only · maximum 20 MB</p></div><label className="primary uploadButton">Upload PDF<input type="file" accept="application/pdf,.pdf" onChange={onUpload}/></label></div><div className="emptyState"><div className="emptyIcon">▧</div><h2>Document management is backend-dependent</h2><p>Upload a PDF from the chat composer. The current API returns an ID but does not expose document listing or deletion, so no fake document table is shown.</p>{selectedDoc && <button className="quiet" onClick={() => setSelectedDoc("")}>Clear selected document</button>}</div></div>; }
 
-createRoot(document.getElementById("root")).render(<App />);
+function Generator({ selectedDoc, setSelectedDoc, token }) { const [form, setForm] = useState({ exam: "Question Paper", subject: "", marks: "50", difficulty: "Medium", chapter: "", answers: true }); const [result, setResult] = useState(""); const [busy, setBusy] = useState(false); async function generate(e) { e.preventDefault(); if (!selectedDoc) return setResult("Select a document in AI Chat first."); setBusy(true); setResult(""); const prompt = `Prepare a ${form.marks}-mark question paper for ${form.subject || "the selected subject"}. Difficulty: ${form.difficulty}. Chapter: ${form.chapter || "all available content"}. Include answers: ${form.answers ? "yes" : "no"}. Return structured questions grounded only in the document.`; try { const r = await fetch(`${API}/api/ai/chat`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ document_id: selectedDoc, message: prompt, includeAnswers: form.answers }) }); const d = await r.json(); if (!r.ok) throw new Error(d.detail || "Generation failed"); setResult(d.answer); } catch (e) { setResult(e.message); } finally { setBusy(false); } } return <div className="workspace"><div className="workspaceHeader"><div><p className="eyebrow">ASSESSMENTS</p><h1>Question Paper Generator</h1><p className="muted">Uses the existing document-grounded chat workflow.</p></div></div><form className="generator panel" onSubmit={generate}>{[["exam","Exam name"],["subject","Subject"],["chapter","Chapter"]].map(([k,l]) => <label key={k}>{l}<input value={form[k]} onChange={e => setForm({...form,[k]:e.target.value})}/></label>)}<label>Total marks<select value={form.marks} onChange={e => setForm({...form,marks:e.target.value})}><option>20</option><option>50</option><option>100</option></select></label><label>Difficulty<select value={form.difficulty} onChange={e => setForm({...form,difficulty:e.target.value})}><option>Easy</option><option>Medium</option><option>Difficult</option></select></label><label className="check"><input type="checkbox" checked={form.answers} onChange={e => setForm({...form,answers:e.target.checked})}/> Include answers</label><button className="primary" disabled={busy}>{busy ? "Generating…" : "Generate question paper"}</button></form>{result && <div className="resultPaper panel"><h2>Generated paper</h2><pre>{result}</pre><button className="quiet" onClick={() => window.print()}>Print / Save PDF</button></div>}</div>; }
+
+function App() { const [token, setToken] = useState(() => sessionStorage.getItem("school-ai-demo-token") || ""); const [theme, setTheme] = useState(() => localStorage.getItem("school-ai-theme") || "light"); const [page, setPage] = useState("chat"); const [selectedDoc, setSelectedDoc] = useState(""); const [chats, setChats] = useState(readChats); const [activeId, setActiveId] = useState(""); useEffect(() => { saveChats(chats); }, [chats]); useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem("school-ai-theme", theme); }, [theme]); function upload(e) { const f = e.target.files?.[0]; if (!f) return; if (!f.name.toLowerCase().endsWith(".pdf") || f.size > 20 * 1024 * 1024) return; const fd = new FormData(); fd.append("file", f); fetch(`${API}/api/documents/upload`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd }).then(r => r.json()).then(d => { if (d.document_id) setSelectedDoc(d.document_id); }).catch(() => {}); } if (!token) return <AuthDialog onSave={setToken}/>; return <div className="appShell"><aside className="workspaceSidebar"><div className="brand"><span className="brandIcon">✦</span><div><strong>School AI</strong><small>Document workspace</small></div></div><button className="newChat" onClick={() => { const c={id:crypto.randomUUID(),title:"New conversation",documentId:selectedDoc,messages:[]}; setChats([c,...chats]); setActiveId(c.id); setPage("chat"); }}>＋ New chat</button><nav><a className={page === "chat" ? "active" : ""} onClick={() => setPage("chat")}>◌ <span>AI Chat</span></a><a className={page === "generator" ? "active" : ""} onClick={() => setPage("generator")}>▤ <span>Question Paper</span></a><a className={page === "docs" ? "active" : ""} onClick={() => setPage("docs")}>▧ <span>Documents</span></a></nav><div className="history"><small>Recent conversations</small>{chats.slice(0, 8).map(c => <a key={c.id} onClick={() => { setActiveId(c.id); setPage("chat"); }}>{c.title}</a>)}</div><div className="sideBottom"><button className="quiet" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>{theme === "light" ? "☾ Dark mode" : "☀ Light mode"}</button><button className="quiet" onClick={() => { sessionStorage.removeItem("school-ai-demo-token"); setToken(""); }}>Sign out</button></div></aside><main><div className="connection">● Backend session active</div>{page === "chat" && <Chat {...{token,selectedDoc,setSelectedDoc,chats,setChats,activeId,setActiveId,onUpload:upload}}/>}{page === "docs" && <Documents {...{selectedDoc,setSelectedDoc,onUpload:upload}}/>}{page === "generator" && <Generator {...{selectedDoc,setSelectedDoc,token}}/>}</main></div>; }
+function AutoSignIn() { useEffect(() => { if (!sessionStorage.getItem("school-ai-demo-token")) { sessionStorage.setItem("school-ai-demo-token", import.meta.env.VITE_DEMO_AUTH_TOKEN || "school-ai-local-demo"); window.location.reload(); } }, []); return <App/>; }
+function ChatHistoryDelete() { const clear = () => { if (window.confirm("Delete all browser-local chats?")) { localStorage.removeItem(key); window.location.reload(); } }; return <><AutoSignIn/><button className="historyDelete" onClick={clear} aria-label="Delete chat history" title="Delete chat history">🗑️</button></>; }
+createRoot(document.getElementById("root")).render(<ChatHistoryDelete/>);
