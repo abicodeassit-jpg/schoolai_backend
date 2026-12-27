@@ -1,0 +1,3 @@
+.history a{display:inline-block;width:calc(100% - 30px)}
+.perChatDelete{float:right;border:0;background:transparent;color:#8d9bc0;padding:8px 4px;cursor:pointer;opacity:.7}
+.perChatDelete:hover{opacity:1;color:#ff9b9b}
