@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Trash2 } from "lucide-react";
-import "./style.css"; import "./chatbot.css"; import "./upload.css"; import "./sidebar-genai.css"; import "./workspace.css"; import "./reference-redesign.css"; import "./sidebar-redesign.css"; import "./hide-sources.css"; import "./per-chat-delete.css"; import "./premium-workspace.css"; import "./document-chat-redesign.css"; import "./pixel-reference.css"; import "./sidebar-white.css"; import "./typography-branding.css"; import "./no-preview.css"; import "./sidebar-controls-bottom.css"; import "./header-controls-left.css"; import "./new-chat-sidebar.css";
+import "./style.css"; import "./chatbot.css"; import "./upload.css"; import "./sidebar-genai.css"; import "./workspace.css"; import "./reference-redesign.css"; import "./sidebar-redesign.css"; import "./hide-sources.css"; import "./per-chat-delete.css"; import "./premium-workspace.css"; import "./document-chat-redesign.css"; import "./pixel-reference.css"; import "./sidebar-white.css"; import "./typography-branding.css"; import "./no-preview.css"; import "./sidebar-controls-bottom.css"; import "./header-controls-left.css"; import "./new-chat-sidebar.css"; import "./sidebar-auth-controls.css";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 const key = "school-ai-workspace";
