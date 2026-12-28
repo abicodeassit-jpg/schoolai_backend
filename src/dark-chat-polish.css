@@ -1,0 +1,15 @@
+html[data-theme="dark"] .workspaceHeader:has(+ .enterpriseChat) > .quiet{display:none!important}
+html[data-theme="dark"] .workspaceSidebar{background:#142138!important;box-shadow:none!important;border-color:#30405c!important}
+html[data-theme="dark"] .workspaceSidebar:after{display:none!important}
+html[data-theme="dark"] .workspaceSidebar .brand strong,
+html[data-theme="dark"] .workspaceSidebar nav a,
+html[data-theme="dark"] .workspaceSidebar .history a,
+html[data-theme="dark"] .workspaceSidebar .sideBottom .quiet{color:#e2e8f5!important}
+html[data-theme="dark"] .workspaceSidebar .brand small,
+html[data-theme="dark"] .workspaceSidebar .history small,
+html[data-theme="dark"] .workspaceSidebar .sideBottom:before{color:#a8b7d2!important}
+html[data-theme="dark"] .workspaceSidebar nav a.active{background:#35296b!important;color:#eeeaff!important}
+html[data-theme="dark"] .workspaceSidebar .history,
+html[data-theme="dark"] .workspaceSidebar .sideBottom{border-color:#35445f!important}
+html[data-theme="dark"] .chatHistoryRow button{color:#a8b7d2}
+html[data-theme="dark"] .workspaceHeader h1{color:#f1f5ff}

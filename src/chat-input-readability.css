@@ -1,0 +1,7 @@
+.composer textarea,.composer input{opacity:1!important;filter:none!important;caret-color:#4f46e5;font-weight:400}
+.composer textarea::placeholder,.composer input::placeholder{opacity:1;color:#64748b}
+html[data-theme="dark"] .composer textarea,html[data-theme="dark"] .composer input{color:#f1f5ff!important;caret-color:#c4b5fd}
+html[data-theme="dark"] .composer textarea::placeholder,html[data-theme="dark"] .composer input::placeholder{color:#a7b5cc}
+.composer .chatAttach{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;background:#eef0f5;color:#475569;border:0;cursor:pointer}
+.composer .chatAttach:hover{background:#e1ddff;color:#4f46e5}
+html[data-theme="dark"] .composer .chatAttach{background:#29354c;color:#dce5f7}

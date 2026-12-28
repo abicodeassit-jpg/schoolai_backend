@@ -1,0 +1,2 @@
+html,body,#root,button,input,textarea,select,option{font-family:'Poppins','Noto Sans Tamil',sans-serif!important}
+body *:not(svg):not(path):not(svg *){font-family:'Poppins','Noto Sans Tamil',sans-serif!important}

@@ -1,0 +1,17 @@
+.mobileDrawer{display:none}
+@media(max-width:700px){
+ body.mobileNavOpen .appShell .workspaceSidebar{display:none!important}
+ .mobileDrawer{display:flex;position:fixed;inset:0 auto 0 0;width:min(82vw,320px);height:100dvh;box-sizing:border-box;z-index:43;background:#fff;color:#202038;padding:22px 16px calc(16px + env(safe-area-inset-bottom));flex-direction:column;box-shadow:10px 0 35px #17113d24;font-family:'Poppins','Noto Sans Tamil',sans-serif;overflow:auto}
+ .drawerBrand{display:flex;align-items:center;gap:10px;margin-bottom:26px}.drawerBrand>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eee8ff;color:#5027d8}.drawerBrand strong,.drawerBrand small{display:block}.drawerBrand strong{font-size:21px;font-weight:700;line-height:1.3}.drawerBrand small{font-size:10px;color:#66647c}.drawerBrand button{margin-left:auto;background:#f1edff;border:0;color:#5033c9;border-radius:10px;width:34px;height:34px;display:grid;place-items:center}
+ .drawerNew{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(110deg,#5826ee,#4822cc);border:0;border-radius:13px;color:white;padding:13px;font-size:14px;font-weight:600;margin-bottom:18px;box-shadow:0 6px 14px #5027d833}
+ .mobileDrawer nav{display:grid;gap:4px}.mobileDrawer nav button,.drawerHistory button,.drawerFooter button{display:flex;align-items:center;gap:13px;text-align:left;border:0;background:transparent;color:inherit;padding:12px;border-radius:11px;font-size:14px;font-weight:500;cursor:pointer}.mobileDrawer nav button.selected{background:#ebe3ff;color:#4920d6;font-weight:600}.drawerHistory{border-top:1px solid #e4e2ee;margin-top:18px;padding-top:15px;overflow:auto;flex:1;min-height:50px}.drawerHistory h3{font-size:13px;margin:0 10px 10px;font-weight:600}.drawerHistory button{width:100%;font-size:12px;gap:10px;padding:10px}.drawerHistory button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drawerFooter{border-top:1px solid #e4e2ee;padding-top:8px;margin-top:auto}.drawerFooter button{width:100%}.drawerFooter span{margin-left:auto;color:#5935d6;background:#eee8ff;padding:4px 9px;border-radius:20px;font-size:11px}
+ html[data-theme="dark"] .mobileDrawer{background:#1e293b;color:#f1f5ff}html[data-theme="dark"] .mobileDrawer nav button.selected{background:#39266e;color:#ddd2ff}
+}
+@media(max-width:700px){
+ .mobileDrawer .drawerHistory .chatHistoryRow{display:flex;align-items:center;gap:4px;width:100%;min-width:0}
+ .mobileDrawer .drawerHistory .chatHistoryRow>button:first-child{flex:1;min-width:0;width:auto;display:flex;align-items:center;gap:9px;padding:10px 8px;text-align:left}
+ .mobileDrawer .drawerHistory .chatHistoryRow>button:first-child svg{flex-shrink:0}
+ .mobileDrawer .drawerHistory .chatHistoryRow>button:first-child span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .mobileDrawer .drawerHistory .chatHistoryRow>.drawerDelete{display:grid;place-items:center;flex:0 0 32px;width:32px;height:36px;padding:0;color:#77758a}
+ .mobileDrawer .drawerHistory .chatHistoryRow>.drawerDelete:hover{color:#b42318;background:#fee2e2}
+}

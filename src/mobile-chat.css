@@ -1,0 +1,29 @@
+.mobileChatHeader,.mobileNavBackdrop,.mobileNavClose,.mobileNavDismiss{display:none}
+@media(max-width:700px){
+ .appShell{display:block!important;min-height:100dvh;background:var(--canvas,#f8fafc)}
+ .appShell>main{padding:0!important;max-width:none!important;width:100%;min-width:0}
+ .appShell .workspaceSidebar{display:none!important}
+ .mobileChatHeader{display:flex;position:fixed;top:0;left:0;right:0;height:58px;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:1px solid #e7e3f4;z-index:20;color:#21164f}
+ .mobileChatHeader strong{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700}.mobileChatHeader strong svg{color:#5830db}
+ .mobileChatHeader button,.mobileNavClose{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:#f0ebff;color:#5231cc;cursor:pointer}
+ .appShell>main{padding-top:58px!important}.workspace:has(.enterpriseChat)>.workspaceHeader{display:none!important}
+ .enterpriseChat{height:calc(100dvh - 58px)!important;min-height:0!important;display:flex;flex-direction:column;border:0!important;box-shadow:none!important}
+ .enterpriseChat .chatMessages{flex:1;min-height:0;overflow:auto;padding:20px 16px!important}
+ .welcome{margin:10px auto!important;padding:0!important;background:transparent!important;text-align:center!important}
+ .welcome:before{width:68px!important;height:68px!important;margin:0 auto 16px!important;font-size:32px!important}
+ .welcome h2{font-size:clamp(23px,6vw,30px)!important;letter-spacing:-.04em!important;line-height:1.25}
+ .welcome p{font-size:14px!important;line-height:1.5;margin:10px auto 20px!important}
+ .suggestions{display:grid!important;grid-template-columns:1fr!important;gap:9px!important}
+ .suggestions button{min-height:48px!important;padding:12px 15px!important;border-radius:14px!important;background:#f0ebff!important;color:#29165c!important;font-size:14px!important;border:0!important;box-shadow:none!important}
+ .composer{flex-shrink:0;position:static!important;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important;background:#fff!important;border-top:1px solid #e9e5f5}
+ .composerTools{gap:6px;flex-wrap:wrap}.composer form{padding:5px 8px!important;border-radius:17px!important}.composer textarea{min-width:0!important;font-size:16px!important}.sendButton{width:40px!important;height:40px!important;flex-shrink:0}.localNote{font-size:10px!important}
+ body.mobileNavOpen .appShell .workspaceSidebar{display:flex!important;position:fixed!important;inset:0 auto 0 0!important;width:260px!important;height:100dvh!important;padding:20px 14px!important;z-index:42;background:#fff!important;overflow:auto}
+ body.mobileNavOpen .workspaceSidebar .brand div,body.mobileNavOpen .workspaceSidebar nav span,body.mobileNavOpen .workspaceSidebar .history{display:block!important}
+ body.mobileNavOpen .workspaceSidebar nav a{font-size:14px!important;justify-content:flex-start!important;text-align:left!important}
+ body.mobileNavOpen .workspaceSidebar .newChat{width:100%!important;font-size:14px!important;padding:10px!important}
+ body.mobileNavOpen .workspaceSidebar .sideBottom{position:static!important;margin-top:auto!important;display:flex!important}
+ .mobileNavBackdrop{display:block;position:fixed;inset:0;background:#14102c66;border:0;z-index:40}
+ .mobileNavClose{position:fixed;left:208px;top:16px;z-index:44}
+ html[data-theme="dark"] .mobileChatHeader,html[data-theme="dark"] .composer,html[data-theme="dark"] body.mobileNavOpen .workspaceSidebar{background:#1e293b!important;color:#f1f5ff}
+ html[data-theme="dark"] .suggestions button{background:#30265d!important;color:#f1ebff!important}
+}

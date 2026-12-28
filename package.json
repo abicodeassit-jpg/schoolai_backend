@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/noto-sans-tamil": "^6.0.0",
+    "@fontsource/poppins": "^6.0.0",
     "@vitejs/plugin-react": "latest",
     "lucide-react": "^1.96.0",
     "react": "latest",
