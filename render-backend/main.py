@@ -1,5 +1,10 @@
 import os
 import secrets
+import base64
+import hashlib
+import hmac
+import json
+import time
 from typing import Any
 
 import httpx
@@ -24,16 +29,41 @@ MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
 UPLOAD_WEBHOOK = os.getenv("N8N_PDF_UPLOAD_WEBHOOK", "").rstrip("/")
 CHAT_WEBHOOK = os.getenv("N8N_PDF_CHAT_WEBHOOK", "").rstrip("/")
 WEBHOOK_SECRET = os.getenv("N8N_WEBHOOK_SECRET", "")
-DEMO_AUTH_TOKEN = os.getenv("DEMO_AUTH_TOKEN", "school-ai-local-demo")
+DEMO_USERNAME = os.getenv("DEMO_USERNAME", "admin")
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "admin@123")
+AUTH_SECRET = os.getenv("JWT_SECRET", "school-ai-demo-secret-change-me")
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def require_demo_auth(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> str:
-    if not DEMO_AUTH_TOKEN:
-        raise HTTPException(status_code=503, detail="Demo authentication is not configured.")
-    if not credentials or credentials.scheme.lower() != "bearer" or not secrets.compare_digest(credentials.credentials, DEMO_AUTH_TOKEN):
+    if not credentials or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail="Authentication required.", headers={"WWW-Authenticate": "Bearer"})
-    return "demo-user"
+    try:
+        encoded, signature = credentials.credentials.split(".", 1)
+        expected = hmac.new(AUTH_SECRET.encode(), encoded.encode(), hashlib.sha256).hexdigest()
+        if not secrets.compare_digest(signature, expected):
+            raise ValueError
+        payload = json.loads(base64.urlsafe_b64decode(encoded + "=="))
+        if payload["exp"] < int(time.time()):
+            raise ValueError
+        return payload["sub"]
+    except (ValueError, KeyError, json.JSONDecodeError, UnicodeDecodeError):
+        raise HTTPException(status_code=401, detail="Invalid or expired login session.", headers={"WWW-Authenticate": "Bearer"})
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/auth/login")
+async def login(request: LoginRequest) -> dict[str, Any]:
+    if not secrets.compare_digest(request.username, DEMO_USERNAME) or not secrets.compare_digest(request.password, DEMO_PASSWORD):
+        raise HTTPException(status_code=401, detail="Invalid username or password.")
+    payload = {"sub": request.username, "role": "demo", "exp": int(time.time()) + 3600}
+    encoded = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode().rstrip("=")
+    signature = hmac.new(AUTH_SECRET.encode(), encoded.encode(), hashlib.sha256).hexdigest()
+    return {"access_token": f"{encoded}.{signature}", "token_type": "bearer", "user": {"username": request.username, "role": "demo"}}
 
 
 def webhook_headers() -> dict[str, str]:
