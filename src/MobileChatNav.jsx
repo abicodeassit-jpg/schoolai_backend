@@ -3,6 +3,7 @@ import { Menu, X, GraduationCap, Moon, Sun, MessageCircle, ClipboardList, FileTe
 import './mobile-chat.css';
 import './drawer-design.css';
 import './chat-history-actions.css';
+import { MasterMenu } from './MasterModules';
 
 export default function MobileChatNav() {
   const [open, setOpen] = useState(false);
@@ -27,7 +28,7 @@ export default function MobileChatNav() {
     {open && <><button className="mobileNavBackdrop" aria-label="Close navigation" onClick={() => setOpen(false)}/><section className="mobileDrawer" aria-label="Navigation">
       <div className="drawerBrand"><span><GraduationCap size={26}/></span><div><strong>AI Chat</strong><small>AI Document Assistant</small></div><button onClick={() => setOpen(false)} aria-label="Close navigation"><X size={20}/></button></div>
       <button className="drawerNew" onClick={() => activate('.newChat')}><Plus size={19}/> New chat</button>
-      <nav>{[[MessageCircle,'AI Chat'],[ClipboardList,'Question Paper'],[FileText,'Documents']].map(([Icon,label],i) => <button key={label} className={document.querySelectorAll('.workspaceSidebar nav a')[i]?.classList.contains('active') ? 'selected' : ''} onClick={() => activate(`nav a:nth-child(${i+1})`)}><Icon size={20}/>{label}</button>)}</nav>
+      <nav>{[[MessageCircle,'AI Chat'],[ClipboardList,'Question Paper'],[FileText,'Documents']].map(([Icon,label],i) => <button key={label} className={document.querySelectorAll('.workspaceSidebar nav a')[i]?.classList.contains('active') ? 'selected' : ''} onClick={() => activate(`nav a:nth-child(${i+1})`)}><Icon size={20}/>{label}</button>)}<MasterMenu api={(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')}/></nav>
       <div className="drawerHistory"><h3>Recent conversations</h3>{history.map((link,i) => <div className="chatHistoryRow" key={i}><button onClick={() => { link.click(); setOpen(false); }}><MessagesSquare size={17}/><span>{link.textContent}</span></button><button className="drawerDelete" aria-label={`Delete ${link.textContent}`} onClick={() => { link.parentElement?.querySelector('button')?.click(); setOpen(false); }}><Trash2 size={15}/></button></div>)}</div>
       <div className="drawerFooter"><button onClick={theme}>{dark ? <Sun size={20}/> : <Moon size={20}/>} Theme <span>{dark ? 'Dark' : 'Light'}</span></button><button onClick={() => activate('.sideBottom .quiet:last-child')}><LogOut size={20}/> Sign out</button></div>
     </section></>}

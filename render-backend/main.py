@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import secrets
 import base64
 import hashlib
@@ -8,10 +9,17 @@ import time
 from typing import Any
 
 import httpx
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from masters import master_router
+from agent import call_gemini, extract_response
+from mcp_module.routes import make_router, router as mcp_router
+from mcp_module.mcp_server import streamable_http_app
+
+load_dotenv(Path(__file__).with_name('.env'))
 
 
 app = FastAPI(title="School AI PDF Demo API", version="1.0.0")
@@ -21,7 +29,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -49,6 +57,54 @@ def require_demo_auth(credentials: HTTPAuthorizationCredentials | None = Depends
         return payload["sub"]
     except (ValueError, KeyError, json.JSONDecodeError, UnicodeDecodeError):
         raise HTTPException(status_code=401, detail="Invalid or expired login session.", headers={"WWW-Authenticate": "Bearer"})
+
+
+app.include_router(master_router(require_demo_auth))
+app.include_router(mcp_router)
+app.include_router(make_router(require_demo_auth))
+app.mount("/mcp", streamable_http_app())
+
+agent_contexts: dict[str, list[dict[str, Any]]] = {}
+
+class AgentRequest(BaseModel):
+    message: str | None = Field(default=None, max_length=4000)
+    conversation_id: str | None = Field(default=None, max_length=120)
+    tool_result: dict[str, Any] | None = None
+
+    @model_validator(mode='after')
+    def validate_mode(self):
+        if self.tool_result is None and not (self.message and self.message.strip()):
+            raise ValueError('message is required for a new agent request.')
+        if self.tool_result is not None:
+            name = self.tool_result.get('name')
+            if not isinstance(name, str) or not name:
+                raise ValueError('tool_result.name is required for a continuation.')
+        return self
+
+def authorized_screens() -> list[dict[str, Any]]:
+    routes = {r.strip() for r in os.getenv('MASTER_ALLOWED_ROUTES', '').split(',') if r.strip()}
+    return [{'name': route.strip('/').title(), 'route': route} for route in routes]
+
+@app.post('/api/agent/chat')
+async def agent_chat(request: AgentRequest, user_id: str = Depends(require_demo_auth)) -> dict[str, Any]:
+    if not os.getenv('GEMINI_API_KEY'):
+        raise HTTPException(503, 'Gemini agent is not configured.')
+    conversation_id = request.conversation_id or f'{user_id}:default'
+    key = f'{user_id}:{conversation_id}'
+    contents = agent_contexts.setdefault(key, [])
+    if request.tool_result:
+        tool = request.tool_result
+        response = {key: value for key, value in tool.items() if key != 'name'}
+        function_response = {'name': tool['name'], 'response': response}
+        if isinstance(tool.get('id'), str):
+            function_response['id'] = tool['id']
+        contents.append({'role': 'user', 'parts': [{'functionResponse': function_response}]})
+    else:
+        contents.append({'role': 'user', 'parts': [{'text': request.message.strip()}]})
+    payload = await call_gemini(os.environ['GEMINI_API_KEY'], os.getenv('GEMINI_MODEL', 'gemini-2.0-flash'), contents[-20:], authorized_screens())
+    extracted = extract_response(payload)
+    contents.append({'role': 'model', 'parts': payload.get('candidates', [{}])[0].get('content', {}).get('parts', [])})
+    return {'conversation_id': conversation_id, **extracted}
 
 
 class LoginRequest(BaseModel):
