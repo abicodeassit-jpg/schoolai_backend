@@ -3,6 +3,14 @@ const screens = new Map();
 const forms = new Map();
 const listeners = new Set();
 const populatedForms = new Set();
+async function discoverAuthorizedScreens() {
+  if (screens.size) return;
+  const api = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+  try {
+    const response = await fetch(`${api}/api/screens`, { headers: { Authorization: `Bearer ${sessionStorage.getItem('school-ai-demo-token')}` } });
+    if (response.ok) { const items = await response.json(); if (Array.isArray(items)) actionRegistry.registerScreens(items); }
+  } catch { /* navigation will return a structured permission error */ }
+}
 
 export const actionRegistry = {
   registerScreens(items) { items.forEach(item => screens.set(item.route, item)); listeners.forEach(fn => fn()); return [...screens.values()]; },
@@ -26,6 +34,7 @@ async function waitForForm(route, timeout = 3000) {
   return forms.get(route);
 }
 async function waitForScreen(route, timeout = 3000) {
+  await discoverAuthorizedScreens();
   const started = Date.now();
   const normalize = value => { const clean = String(value || '').replace(/\/$/, '') || '/'; return clean.replace(/s$/, ''); };
   while (!screens.has(route) && Date.now() - started < timeout) await new Promise(resolve => setTimeout(resolve, 25));
